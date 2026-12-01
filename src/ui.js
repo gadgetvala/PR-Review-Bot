@@ -34,45 +34,49 @@ export async function step(label, work) {
   }
 }
 
-const SEVERITY_COLOR = { P0: red, P1: red, P2: yellow, P3: dim };
+// Same buckets as the published review and Telegram: P0/P1 both block the merge.
+const SEVERITY_GROUPS = [
+  { label: "critical", keys: ["P0", "P1"], color: red },
+  { label: "medium", keys: ["P2"], color: yellow },
+  { label: "minor", keys: ["P3"], color: dim },
+];
 
-export function printFindings({ inline, nonInline, rejected }) {
-  if (inline.length === 0 && nonInline.length === 0) {
-    say(`\n${green("No defects survived verification.")}`);
-  }
+/**
+ * One line of counts, e.g. "3 defects found: 1 critical · 2 minor". The
+ * details live in the published review (or --json); the terminal stays short.
+ */
+export function describeFindings(counts) {
+  const groups = SEVERITY_GROUPS.map(({ label, keys, color }) => ({
+    label,
+    color,
+    count: keys.reduce((sum, key) => sum + (counts?.[key] ?? 0), 0),
+  })).filter(({ count }) => count > 0);
 
-  for (const finding of inline) {
-    const tag = SEVERITY_COLOR[finding.severity](`[${finding.severity}]`);
-    say(`\n${tag} ${bold(finding.title)}`);
-    say(dim(`  ${finding.path}:${finding.line} (${finding.side})`));
-    say(indent(finding.body));
-    if (finding.suggestion) {
-      say(dim("  suggestion:"));
-      say(indent(finding.suggestion, "    "));
-    }
+  if (groups.length === 0) {
+    return green("No defects survived verification.");
   }
-
-  if (nonInline.length > 0) {
-    say(`\n${bold("Non-inline")} ${dim("(could not be anchored to the diff)")}`);
-    for (const finding of nonInline) {
-      say(
-        `  ${SEVERITY_COLOR[finding.severity](finding.severity)} ${finding.path}:${finding.line} ${finding.title} ${dim(`— ${finding.reason}`)}`
-      );
-    }
-  }
-
-  // Surfaced rather than swallowed: a run that discards ten findings for the
-  // same reason is telling you the prompt or the diff is off.
-  if (rejected.length > 0) {
-    say(`\n${dim(`${rejected.length} finding(s) discarded during verification:`)}`);
-    for (const { finding, reason } of rejected) {
-      say(dim(`  - ${finding?.title ?? "(untitled)"} — ${reason}`));
-    }
-  }
+  const total = groups.reduce((sum, { count }) => sum + count, 0);
+  const parts = groups.map(({ label, color, count }) => color(`${count} ${label}`));
+  return `${bold(`${total} ${total === 1 ? "defect" : "defects"} found`)}: ${parts.join(dim(" · "))}`;
 }
 
-const indent = (text, pad = "  ") =>
-  String(text)
-    .split("\n")
-    .map((line) => `${pad}${line}`)
-    .join("\n");
+/** Wall time split into the agent's share and everything around it. */
+export function describeTiming({ totalMs, reviewMs }) {
+  // Clamp: clock adjustments must not print a negative "setup" time.
+  const review = Math.max(0, Math.min(reviewMs, totalMs));
+  return [
+    `${bold("Completed in")} ${formatDuration(totalMs / 1000)}`,
+    dim(`  AI review       ${formatDuration(review / 1000)}`),
+    dim(`  Setup & GitHub  ${formatDuration((totalMs - review) / 1000)}`),
+  ].join("\n");
+}
+
+/** 42 -> "42s", 100 -> "1m 40s", 120 -> "2m", 3725 -> "1h 2m 5s". */
+export function formatDuration(seconds) {
+  const total = Math.max(0, Math.round(Number(seconds) || 0));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const parts = [h && `${h}h`, m && `${m}m`, (s || total === 0) && `${s}s`].filter(Boolean);
+  return parts.join(" ");
+}

@@ -7,6 +7,8 @@
  * reported to the caller as a reason string, not thrown.
  */
 
+import { formatDuration } from "./ui.js";
+
 const LIMIT = 4000; // Telegram caps a message at 4096 characters.
 
 export const escapeHtml = (value = "") =>
@@ -142,11 +144,6 @@ export function mergedMessage(pr) {
     `🌿 ${escapeHtml(pr.head.ref)} → ${escapeHtml(pr.base.ref)}`,
     link(pr.html_url, "View Pull Request"),
   ].join("\n");
-}
-
-function formatDuration(seconds) {
-  const s = Math.max(0, Math.round(seconds));
-  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
 }
 
 /**

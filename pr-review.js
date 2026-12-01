@@ -30,7 +30,19 @@ import { assertDockerReady, ensureImage, runAgent } from "./src/sandbox.js";
 import { FINDINGS_SCHEMA } from "./src/schema.js";
 import { parseTarget, TargetError } from "./src/target.js";
 import { failedMessage, finishedMessage, notifierFor, startedMessage } from "./src/telegram.js";
-import { bold, cyan, dim, fail, green, printFindings, say, step, warn, yellow } from "./src/ui.js";
+import {
+  bold,
+  cyan,
+  describeFindings,
+  describeTiming,
+  dim,
+  fail,
+  green,
+  say,
+  step,
+  warn,
+  yellow,
+} from "./src/ui.js";
 import { fingerprintOf, parseAgentOutput, selectEvent, verifyFindings } from "./src/validate.js";
 import { readFile } from "node:fs/promises";
 import { ROOT } from "./src/config.js";
@@ -61,8 +73,16 @@ ${bold("Options")}
   --help
 `;
 
-// What the failure notification needs, filled in as main() learns it.
-const run = { notify: async () => {}, target: null, pr: null };
+// What the failure notification and the timing summary need, filled in as
+// main() learns it. `reviewMs` stays null until the agent has finished.
+const run = {
+  notify: async () => {},
+  target: null,
+  pr: null,
+  startedAt: Date.now(),
+  reviewMs: null,
+  idleMs: 0,
+};
 
 async function main() {
   const { values, positionals } = parseArgs({
@@ -207,6 +227,7 @@ async function main() {
       warn("Test execution enabled. The sandbox holds no GitHub or cloud credential.");
     }
 
+    const reviewStartedAt = Date.now();
     const { stdout } = await step("Reviewing in the sandbox", () =>
       runAgent({
         workspace,
@@ -215,6 +236,7 @@ async function main() {
         onLog: () => {},
       })
     );
+    run.reviewMs = Date.now() - reviewStartedAt;
 
     const parsed = parseAgentOutput(stdout);
     if (!parsed.ok) {
@@ -243,7 +265,7 @@ async function main() {
       checks,
     });
 
-    printFindings(verified);
+    say(`\n${describeFindings(verified.counts)}`);
 
     const body = renderReview({
       result: parsed.value,
@@ -316,7 +338,11 @@ async function main() {
       return 0;
     }
 
-    if (!unattended && !(await confirm(event, verified.inline.length, pr.html_url))) {
+    // Time spent waiting on the person at the prompt is not the bot's time.
+    const askedAt = Date.now();
+    const confirmed = unattended || (await confirm(event, verified.inline.length, pr.html_url));
+    run.idleMs = Date.now() - askedAt;
+    if (!confirmed) {
       await record(false);
       await notifyFinished(false);
       say(dim("Cancelled."));
@@ -423,6 +449,10 @@ async function confirm(event, count, url) {
 
 try {
   process.exitCode = await main();
+  // Only once a review actually ran: --help, --stats and empty PRs skip it.
+  if (run.reviewMs != null) {
+    say(`\n${describeTiming({ totalMs: Date.now() - run.startedAt - run.idleMs, reviewMs: run.reviewMs })}`);
+  }
 } catch (error) {
   if (error instanceof ConfigError || error instanceof TargetError) {
     fail(error.message);
