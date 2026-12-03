@@ -22,6 +22,14 @@ describe("terminal summary", () => {
       describeFindings({ P0: 1, P1: 1, P2: 0, P3: 2 }),
       "4 defects found: 2 critical · 2 minor"
     );
+    assert.equal(
+      describeFindings({ P0: 0, P1: 0, P2: 0, P3: 0 }, 2),
+      "No defects survived verification. (2 discarded)"
+    );
+    assert.equal(
+      describeFindings({ P0: 0, P1: 0, P2: 1, P3: 0 }, 1),
+      "1 defect found: 1 medium (1 discarded)"
+    );
   });
 
   it("splits wall time into review and everything else", () => {

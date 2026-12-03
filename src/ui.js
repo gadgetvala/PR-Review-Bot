@@ -44,20 +44,23 @@ const SEVERITY_GROUPS = [
 /**
  * One line of counts, e.g. "3 defects found: 1 critical · 2 minor". The
  * details live in the published review (or --json); the terminal stays short.
+ * `discarded` counts findings the host dropped (duplicates, already raised,
+ * malformed), so a quiet run that threw findings away does not look clean.
  */
-export function describeFindings(counts) {
+export function describeFindings(counts, discarded = 0) {
   const groups = SEVERITY_GROUPS.map(({ label, keys, color }) => ({
     label,
     color,
     count: keys.reduce((sum, key) => sum + (counts?.[key] ?? 0), 0),
   })).filter(({ count }) => count > 0);
 
+  const note = discarded > 0 ? ` ${dim(`(${discarded} discarded)`)}` : "";
   if (groups.length === 0) {
-    return green("No defects survived verification.");
+    return `${green("No defects survived verification.")}${note}`;
   }
   const total = groups.reduce((sum, { count }) => sum + count, 0);
   const parts = groups.map(({ label, color, count }) => color(`${count} ${label}`));
-  return `${bold(`${total} ${total === 1 ? "defect" : "defects"} found`)}: ${parts.join(dim(" · "))}`;
+  return `${bold(`${total} ${total === 1 ? "defect" : "defects"} found`)}: ${parts.join(dim(" · "))}${note}`;
 }
 
 /** Wall time split into the agent's share and everything around it. */

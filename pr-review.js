@@ -265,7 +265,7 @@ async function main() {
       checks,
     });
 
-    say(`\n${describeFindings(verified.counts)}`);
+    say(`\n${describeFindings(verified.counts, verified.rejected.length)}`);
 
     const body = renderReview({
       result: parsed.value,
