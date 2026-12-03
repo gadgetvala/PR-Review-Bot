@@ -67,7 +67,7 @@ export function loadConfig() {
     // the two, so it is derived rather than configured twice.
     githubHost: process.env.GITHUB_HOST?.trim() || "github.com",
     image: process.env.REVIEW_IMAGE?.trim() || "pr-review-agent:latest",
-    model: process.env.REVIEW_MODEL?.trim() || "claude-opus-4-6",
+    model: process.env.REVIEW_MODEL?.trim() || "claude-opus-5-5",
     maxTurns: int(process.env.MAX_TURNS, 40),
     timeoutMs: int(process.env.CONTAINER_TIMEOUT_MS, 15 * 60 * 1000),
     memory: process.env.CONTAINER_MEMORY?.trim() || "4g",

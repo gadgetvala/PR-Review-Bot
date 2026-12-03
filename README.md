@@ -84,7 +84,7 @@ organisation resource-owner trap, the approval flow, and troubleshooting.
 | --- | --- | --- |
 | `GITHUB_HOST` | `github.com` | GitHub Enterprise hostname |
 | `REVIEW_IMAGE` | `pr-review-agent:latest` | Docker image tag |
-| `REVIEW_MODEL` | `claude-opus-4-6` | Model used for the review |
+| `REVIEW_MODEL` | `claude-opus-5-5` | Model used for the review |
 | `MAX_TURNS` | `40` | Agent turn limit |
 | `CONTAINER_TIMEOUT_MS` | `900000` | Hard stop for the container |
 | `CONTAINER_MEMORY` | `4g` | Container memory limit |
