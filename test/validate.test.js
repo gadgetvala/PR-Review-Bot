@@ -120,6 +120,20 @@ describe("parseAgentOutput", () => {
     assert.equal(parsed.usage.costUsd, 0.42);
   });
 
+  it("prefers the schema-validated structured_output over the result text", () => {
+    const stdout = JSON.stringify({
+      result: "Review complete. No issues found.",
+      structured_output: {
+        summary: "s",
+        findings: [{ severity: "P2", title: "t" }],
+        coverage: { reviewed: "all" },
+      },
+    });
+    const parsed = parseAgentOutput(stdout);
+    assert.equal(parsed.ok, true);
+    assert.equal(parsed.value.findings.length, 1);
+  });
+
   it("survives a fenced result", () => {
     const stdout = JSON.stringify({
       result: '```json\n{"summary":"s","findings":[],"coverage":{"reviewed":"all"}}\n```',
