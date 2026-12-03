@@ -9,7 +9,7 @@
     "review": "node pr-review.js",
     "watch": "node watch.js",
     "test": "node --test \"test/*.test.js\"",
-    "image": "docker build -t pr-review-agent:latest ."
+    "image": "docker build --pull --no-cache -t pr-review-agent:latest ."
   },
   "engines": { "node": ">=20.12.0" },
   "dependencies": {}

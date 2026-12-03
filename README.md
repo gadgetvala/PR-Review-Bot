@@ -69,7 +69,10 @@ node pr-review.js https://github.com/owner/repo/pull/1
 ```
 
 The image builds itself on the first run (a few minutes), or ahead of time
-with `npm run image`.
+with `npm run image`. The image pins whatever Claude Code was current when it
+was built, so rebuild with `npm run image` after changing `REVIEW_MODEL`: a
+newer model can need a newer CLI, and an old one fails every review with
+`claude_code_version_too_old`.
 
 **[SETUP.md](SETUP.md)** covers token creation step by step, including the
 organisation resource-owner trap, the approval flow, and troubleshooting.
@@ -272,7 +275,7 @@ src/
 ```bash
 npm test          # no network, no Docker
 npm run watch     # start watch mode
-npm run image     # rebuild the sandbox image
+npm run image     # rebuild the sandbox image with the latest Claude Code
 ```
 
 The tests cover the parts that fail silently: hunk-offset arithmetic, path
